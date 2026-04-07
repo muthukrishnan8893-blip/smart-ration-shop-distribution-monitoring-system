@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Shops – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6)"><i class="bi bi-building"></i></div>
+    <div>
+      <div class="page-title">Manage Shops</div>
+      <div class="page-subtitle">Add, edit or remove ration shop locations</div>
+    </div>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addShopModal">
+    <i class="bi bi-plus-circle me-1"></i>Add Shop
+  </button>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0" id="shopsTable">
+        <thead class="table-dark">
+          <tr><th>#</th><th>Shop Name</th><th>Location</th><th>Contact</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for s in shops %}
+          <tr>
+            <td>{{ s.shop_id }}</td>
+            <td class="fw-semibold">{{ s.shop_name }}</td>
+            <td><i class="bi bi-geo-alt text-danger me-1"></i>{{ s.location }}</td>
+            <td><i class="bi bi-telephone text-success me-1"></i>{{ s.contact_no }}</td>
+            <td>
+              <button class="btn btn-warning btn-sm me-1"
+                      onclick="editShop({{ s.shop_id }},'{{ s.shop_name }}','{{ s.location }}','{{ s.contact_no }}')">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <a href="{{ url_for('admin_delete_shop', shop_id=s.shop_id) }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Delete this shop?')">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No shops found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Shop Modal -->
+<div class="modal fade" id="addShopModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin_add_shop') }}" novalidate>
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Shop</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Shop Name <span class="text-danger">*</span></label>
+            <input type="text" name="shop_name" class="form-control" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
+            <input type="text" name="location" class="form-control" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Contact No <span class="text-danger">*</span></label>
+            <input type="text" name="contact_no" class="form-control" pattern="[0-9]{10}" required/>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Shop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Shop Modal -->
+<div class="modal fade" id="editShopModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" id="editShopForm" novalidate>
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Shop</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Shop Name</label>
+            <input type="text" name="shop_name" id="editShopName" class="form-control" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Location</label>
+            <input type="text" name="location" id="editShopLoc" class="form-control" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Contact No</label>
+            <input type="text" name="contact_no" id="editShopContact" class="form-control" required/>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning btn-sm">Update Shop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editShop(id, name, loc, contact) {
+  document.getElementById('editShopForm').action = '/admin/shops/edit/' + id;
+  document.getElementById('editShopName').value    = name;
+  document.getElementById('editShopLoc').value     = loc;
+  document.getElementById('editShopContact').value = contact;
+  new bootstrap.Modal(document.getElementById('editShopModal')).show();
+}
+</script>
+{% endblock %}

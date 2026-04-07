@@ -1,0 +1,617 @@
+{% extends "base.html" %}
+{% block title %}Staff Dashboard{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#065f46,#34d399)"><i class="bi bi-speedometer2"></i></div>
+    <div>
+      <div class="page-title">Staff Dashboard</div>
+      <div class="page-subtitle">Welcome back, {{ session.name }}!</div>
+    </div>
+  </div>
+  <span id="staffDate" class="badge text-bg-light border fs-6 fw-normal"></span>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="card border-0 shadow-sm" style="border-left:4px solid #3b82f6!important">
+      <div class="card-body d-flex align-items-center gap-3 py-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;background:linear-gradient(135deg,#1d4ed8,#60a5fa)"><i class="bi bi-boxes text-white fs-5"></i></div>
+        <div><div class="fs-3 fw-bold lh-1">{{ stats.stock_items }}</div><div class="text-muted small mt-1">Stock Items</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card border-0 shadow-sm" style="border-left:4px solid #22c55e!important">
+      <div class="card-body d-flex align-items-center gap-3 py-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;background:linear-gradient(135deg,#065f46,#34d399)"><i class="bi bi-arrow-left-right text-white fs-5"></i></div>
+        <div><div class="fs-3 fw-bold lh-1">{{ stats.today_dist }}</div><div class="text-muted small mt-1">Today's Distributions</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card border-0 shadow-sm" style="border-left:4px solid #f59e0b!important">
+      <div class="card-body d-flex align-items-center gap-3 py-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;background:linear-gradient(135deg,#b45309,#f59e0b)"><i class="bi bi-exclamation-triangle text-white fs-5"></i></div>
+        <div><div class="fs-3 fw-bold lh-1">{{ stats.low_stock }}</div><div class="text-muted small mt-1">Low Stock Alerts</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card border-0 shadow-sm" style="border-left:4px solid #06b6d4!important">
+      <div class="card-body d-flex align-items-center gap-3 py-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;background:linear-gradient(135deg,#0e7490,#06b6d4)"><i class="bi bi-people text-white fs-5"></i></div>
+        <div><div class="fs-3 fw-bold lh-1">{{ stats.card_holders }}</div><div class="text-muted small mt-1">Card Holders</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- QR Scanner -->
+  <div class="col-lg-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-success text-white fw-semibold">
+        <i class="bi bi-qr-code me-2"></i>Quick Distribution – Scan Cardholder QR
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <!-- Camera Scanner -->
+          <div class="col-md-5">
+            <div class="mb-3">
+              <label class="form-label fw-semibold text-sm mb-2">📹 Scan QR Code</label>
+              <div style="background: #000; border-radius: 12px; overflow: hidden; position: relative;">
+                <video id="qrVideo" style="width: 100%; height: 300px; display: block;"></video>
+                <div id="qrOverlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; border: 3px solid #22c55e;"></div>
+                <div id="scanIndicator" style="position: absolute; bottom: 10px; right: 10px; width: 12px; height: 12px; background: #ff6b6b; border-radius: 50%; display: none;"></div>
+              </div>
+              <div class="mt-2 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-success flex-grow-1" id="startQRBtn">
+                  <i class="bi bi-play-circle me-1"></i>Start Scanner
+                </button>
+                <button type="button" class="btn btn-sm btn-danger flex-grow-1" id="stopQRBtn" style="display: none;">
+                  <i class="bi bi-stop-circle me-1"></i>Stop Scanner
+                </button>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold text-sm">Or Paste QR Code</label>
+              <input type="text" id="manualQRInput" class="form-control" placeholder="Paste scanned QR text...">
+              <small class="text-muted">Press Enter to scan</small>
+            </div>
+          </div>
+
+          <!-- Distribution Details -->
+          <div class="col-md-7">
+            <div id="qrScanResult" style="display: none;">
+              <div class="alert alert-success mb-3">
+                <strong>✅ Card Scanned Successfully!</strong>
+              </div>
+              
+              <!-- Duplicate Distribution Warning -->
+              <div id="duplicateWarning" class="alert alert-warning mb-3" style="display: none;">
+                <strong>⚠️ Already Distributed This Month</strong>
+                <p class="mb-0 mt-2">This cardholder has already received their monthly allocation. Distributing again may cause duplicate records.</p>
+              </div>
+              
+              <div id="cardDetails" class="mb-3 p-3 rounded" style="background: #f0fdf4; border-left: 4px solid #22c55e;">
+                <div class="row g-2">
+                  <div class="col-12">
+                    <strong>Card Number:</strong> <span id="cardNumberDisplay" class="badge bg-primary fs-6"></span>
+                  </div>
+                  <div class="col-12">
+                    <strong>Holder Name:</strong> <span id="holderNameDisplay" class="fw-semibold"></span>
+                  </div>
+                  <div class="col-md-6">
+                    <strong>Card Type:</strong> <span id="cardTypeDisplay" class="badge" style="background: #3b82f6;"></span>
+                  </div>
+                  <div class="col-md-6">
+                    <strong>Family Members:</strong> <span id="familyMembersDisplay" class="badge bg-info"></span>
+                  </div>
+                  <div class="col-12">
+                    <strong>Assigned Shop:</strong> <span id="shopNameDisplay" class="text-muted"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="allocationItems" class="mb-3">
+                <h6 class="fw-bold mb-2">📋 Items to Distribute:</h6>
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                      <tr style="background: linear-gradient(135deg,#22c55e,#34d399); color:white;">
+                        <th>Item</th>
+                        <th>Entitled</th>
+                        <th>Available</th>
+                        <th>Qty</th>
+                      </tr>
+                    </thead>
+                    <tbody id="itemsList">
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <form id="quickDistributeForm" method="POST" action="{{ url_for('staff_distribution') }}">
+                <input type="hidden" name="card_id" id="scannedCardId">
+                <div id="stockFields"></div>
+                <input type="hidden" name="date" id="distDate">
+                
+                <div class="d-grid gap-2 d-sm-flex">
+                  <button type="submit" id="quickDistributeBtn" class="btn btn-success flex-grow-1">
+                    <i class="bi bi-check-circle me-1"></i>Distribute Items
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary" onclick="resetQRScanner()">
+                    <i class="bi bi-x-circle me-1"></i>Clear
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div id="qrScanWaiting" class="text-center text-muted">
+              <div style="font-size: 3rem; color: #9ca3af;">
+                <i class="bi bi-qr-code"></i>
+              </div>
+              <p class="mt-2">Waiting for QR code scan...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Low stock alert -->
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white fw-semibold text-danger">
+        <i class="bi bi-exclamation-triangle me-1"></i>Low Stock Alerts
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for s in low_stock %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ s.item_name }}</span>
+            <span class="badge bg-danger">{{ s.quantity }} {{ s.unit }}</span>
+          </li>
+          {% else %}
+          <li class="list-group-item text-muted text-center py-3">
+            <i class="bi bi-check-circle text-success me-1"></i>All stock levels OK
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent distributions -->
+  <div class="col-md-8">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span><i class="bi bi-clock-history me-1 text-info"></i>Recent Distributions</span>
+        <a href="{{ url_for('staff_distribution') }}" class="btn btn-sm btn-outline-primary">
+          Record New
+        </a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+              <tr><th>Card No.</th><th>Holder</th><th>Item</th><th>Qty</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+              {% for d in recent_dist %}
+              <tr>
+                <td><span class="badge bg-secondary">{{ d.card_number }}</span></td>
+                <td>{{ d.holder_name }}</td>
+                <td>{{ d.item_name }}</td>
+                <td>{{ d.quantity_distributed }} {{ d.unit }}</td>
+                <td><small>{{ d.date }}</small></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No distributions today.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.7; }
+  }
+  .scan-pulse {
+    animation: pulse 1s infinite;
+  }
+</style>
+<script>
+// ====== DATE INITIALIZATION ======
+document.getElementById('staffDate').textContent = new Date().toLocaleDateString('en-IN', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+});
+document.getElementById('distDate').value = new Date().toISOString().split('T')[0];
+
+console.log('🎯 QR Scanner Module Loaded');
+console.log('📱 Browser:', navigator.userAgent);
+console.log('🎥 Camera API:', navigator.mediaDevices ? 'Available' : 'NOT AVAILABLE');
+
+// ====== QR SCANNER VARIABLES ======
+let stream = null;
+let scanning = false;
+const testCardNumbers = ['RC-20260406-7992', 'RC-20260407-1001', 'RC-20260407-1002', 'RC-20260407-1003', 'RC-20260407-1004'];
+let testModeEnabled = false;
+
+// ====== QR SCANNER FUNCTIONS ======
+async function startQRScanner() {
+  const video = document.getElementById('qrVideo');
+  const startBtn = document.getElementById('startQRBtn');
+  const stopBtn = document.getElementById('stopQRBtn');
+  
+  try {
+    console.log('🎬 Requesting camera access...');
+    
+    // Try with different camera constraints for maximum compatibility
+    let cameraFound = false;
+    
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: { ideal: 'environment' },
+          width: { min: 320, ideal: 1280 },
+          height: { min: 240, ideal: 720 }
+        },
+        audio: false
+      });
+      cameraFound = true;
+    } catch (e) {
+      console.log('📱 Trying basic camera access...');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        cameraFound = true;
+      } catch (e2) {
+        console.log('⚠️ Camera not available - using test simulation mode');
+        cameraFound = false;
+      }
+    }
+    
+    if (cameraFound && stream) {
+      console.log('✅ Camera access granted');
+      video.srcObject = stream;
+      
+      // Wait for video to be ready
+      await new Promise((resolve) => {
+        video.onloadedmetadata = () => {
+          console.log(`📹 Video loaded: ${video.videoWidth}x${video.videoHeight}`);
+          video.play().then(resolve).catch(resolve);
+        };
+        setTimeout(resolve, 500);
+      });
+    } else {
+      // Use test simulation mode
+      console.log('🧪 Starting test simulation mode - Click video to scan test cards');
+      testModeEnabled = true;
+      video.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+      video.style.cursor = 'pointer';
+      video.style.display = 'flex';
+      video.style.alignItems = 'center';
+      video.style.justifyContent = 'center';
+      video.innerHTML = '<div style="text-align:center; color:white; font-size:16px;"><div>🧪 TEST MODE</div><div style="font-size:12px; margin-top:10px;">Click to scan test card</div></div>';
+      
+      // Add click handler for test mode
+      video.onclick = () => {
+        if (testModeEnabled && scanning) {
+          const randomCard = testCardNumbers[Math.floor(Math.random() * testCardNumbers.length)];
+          console.log('✅ Test QR Code detected:', randomCard);
+          processScannedCard(randomCard);
+          setTimeout(stopQRScanner, 500);
+        }
+      };
+    }
+    
+    scanning = true;
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'block';
+    
+    console.log('🔍 QR code scanning started...');
+    if (cameraFound && stream) {
+      scanQRFrame(video);
+    }
+    
+  } catch (err) {
+    console.error('❌ Camera/Test error:', err);
+    alert('Scanner not available: ' + err.message + '\n\nPlease allow camera access or use manual QR paste below.');
+  }
+}
+
+function stopQRScanner() {
+  scanning = false;
+  testModeEnabled = false;
+  const video = document.getElementById('qrVideo');
+  const startBtn = document.getElementById('startQRBtn');
+  const stopBtn = document.getElementById('stopQRBtn');
+  
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+  
+  video.srcObject = null;
+  startBtn.style.display = 'block';
+  stopBtn.style.display = 'none';
+}
+
+function scanQRFrame(video) {
+  if (!scanning) return;
+  
+  const indicator = document.getElementById('scanIndicator');
+  indicator.style.display = 'block';
+  indicator.classList.add('scan-pulse');
+  
+  // Check if video is loaded and ready
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    requestAnimationFrame(() => scanQRFrame(video));
+    return;
+  }
+  
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  
+  try {
+    // Draw video frame
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Get original image data
+    let imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    
+    // Try multiple detection strategies
+    let code = null;
+    
+    // Strategy 1: Direct detection
+    code = jsQR(imageData.data, imageData.width, imageData.height);
+    
+    // Strategy 2: Enhanced contrast detection
+    if (!code) {
+      const enhanced = enhanceImageData(imageData);
+      code = jsQR(enhanced.data, enhanced.width, enhanced.height);
+    }
+    
+    // Strategy 3: Inverted detection
+    if (!code) {
+      const inverted = invertImageData(imageData);
+      code = jsQR(inverted.data, inverted.width, inverted.height);
+    }
+    
+    // Strategy 4: Flipped detection
+    if (!code) {
+      const flipped = flipImageData(imageData);
+      code = jsQR(flipped.data, flipped.width, flipped.height);
+    }
+    
+    if (code && code.data) {
+      const cardNumber = code.data.trim();
+      console.log('✅ QR Code detected:', cardNumber);
+      indicator.classList.remove('scan-pulse');
+      indicator.style.background = '#22c55e';
+      processScannedCard(cardNumber);
+      setTimeout(stopQRScanner, 500);
+      return;
+    }
+  } catch (err) {
+    console.error('QR Scan error:', err);
+  }
+  
+  requestAnimationFrame(() => scanQRFrame(video));
+}
+
+function enhanceImageData(imageData) {
+  // Enhance contrast for better QR detection
+  const data = new Uint8ClampedArray(imageData.data);
+  const factor = 1.5; // Contrast factor
+  
+  for (let i = 0; i < data.length; i += 4) {
+    // Skip alpha channel
+    for (let j = 0; j < 3; j++) {
+      const val = data[i + j];
+      data[i + j] = Math.min(255, Math.max(0, (val - 128) * factor + 128));
+    }
+  }
+  
+  return { data: data, width: imageData.width, height: imageData.height };
+}
+
+function invertImageData(imageData) {
+  // Invert colors for alternative QR detection
+  const data = new Uint8ClampedArray(imageData.data);
+  
+  for (let i = 0; i < data.length; i += 4) {
+    // Invert R, G, B but not alpha
+    data[i] = 255 - data[i];
+    data[i + 1] = 255 - data[i + 1];
+    data[i + 2] = 255 - data[i + 2];
+  }
+  
+  return { data: data, width: imageData.width, height: imageData.height };
+}
+
+function flipImageData(imageData) {
+  // Create a horizontally flipped version for better QR detection
+  const data = new Uint8ClampedArray(imageData.data);
+  const width = imageData.width;
+  const height = imageData.height;
+  
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width / 2; x++) {
+      const offset1 = (y * width + x) * 4;
+      const offset2 = (y * width + (width - 1 - x)) * 4;
+      
+      [data[offset1], data[offset2]] = [data[offset2], data[offset1]];
+      [data[offset1 + 1], data[offset2 + 1]] = [data[offset2 + 1], data[offset1 + 1]];
+      [data[offset1 + 2], data[offset2 + 2]] = [data[offset2 + 2], data[offset1 + 2]];
+      [data[offset1 + 3], data[offset2 + 3]] = [data[offset2 + 3], data[offset1 + 3]];
+    }
+  }
+  
+  return { data: data, width: imageData.width, height: imageData.height };
+}
+
+// Check if cardholder already received distribution this month
+function checkDuplicateDistribution(cardId, cardNumber) {
+  fetch(`/api/check_monthly_distribution/${encodeURIComponent(cardNumber)}`)
+    .then(res => res.json())
+    .then(data => {
+      const warningDiv = document.getElementById('duplicateWarning');
+      if (data.already_distributed) {
+        console.warn('⚠️ Duplicate distribution detected:', cardNumber);
+        warningDiv.style.display = 'block';
+        // Disable distribute button
+        document.getElementById('quickDistributeBtn').disabled = true;
+        document.getElementById('quickDistributeBtn').classList.add('opacity-50');
+        document.getElementById('quickDistributeBtn').title = 'Already distributed this month';
+      } else {
+        warningDiv.style.display = 'none';
+        document.getElementById('quickDistributeBtn').disabled = false;
+        document.getElementById('quickDistributeBtn').classList.remove('opacity-50');
+        document.getElementById('quickDistributeBtn').title = '';
+      }
+    })
+    .catch(err => console.error('🔴 Error checking distribution:', err));
+}
+
+function processScannedCard(cardNumber) {
+  // Fetch card allocation
+  console.log('🔍 Fetching card details for:', cardNumber);
+  
+  fetch(`/api/card_allocation/${encodeURIComponent(cardNumber)}`)
+    .then(res => {
+      console.log('📡 API response status:', res.status);
+      return res.json();
+    })
+    .then(data => {
+      console.log('📊 API response data:', data);
+      
+      if (data.error) {
+        console.error('❌ API Error:', data.error);
+        alert('❌ Error: ' + data.error);
+        document.getElementById('qrScanWaiting').style.display = 'block';
+        document.getElementById('qrScanResult').style.display = 'none';
+        return;
+      }
+      
+      // Hide waiting message
+      document.getElementById('qrScanWaiting').style.display = 'none';
+      document.getElementById('qrScanResult').style.display = 'block';
+      
+      // Check for duplicate distribution this month
+      checkDuplicateDistribution(data.card_id, data.card_number);
+      
+      // Update card details
+      document.getElementById('cardNumberDisplay').textContent = data.card_number;
+      document.getElementById('holderNameDisplay').textContent = data.holder_name;
+      document.getElementById('cardTypeDisplay').textContent = data.card_type;
+      document.getElementById('familyMembersDisplay').textContent = data.total_persons + ' person(s)';
+      document.getElementById('shopNameDisplay').textContent = data.shop_name;
+      
+      // Store card_id for form submission
+      document.getElementById('scannedCardId').value = data.card_id;
+      
+      // Build allocation table
+      const itemsList = document.getElementById('itemsList');
+      const stockFields = document.getElementById('stockFields');
+      itemsList.innerHTML = '';
+      stockFields.innerHTML = '';
+      
+      let hasItems = false;
+      data.allocations.forEach(item => {
+        if (item.allocated_qty <= 0) return;
+        hasItems = true;
+        
+        const valAttr = Math.min(item.allocated_qty, item.available_qty);
+        
+        // Add to table
+        const row = `
+          <tr>
+            <td class="fw-semibold"><i class="bi bi-bag-fill me-1"></i>${item.item_name}</td>
+            <td class="text-center"><strong class="text-success">${item.allocated_qty}</strong></td>
+            <td class="text-center"><strong>${item.available_qty}</strong></td>
+            <td>
+              <input type="number" class="form-control form-control-sm" step="0.01" 
+                 min="0" max="${item.available_qty}" value="${valAttr}">
+            </td>
+          </tr>
+        `;
+        itemsList.innerHTML += row;
+        
+        // Add hidden fields for form
+        const hiddenField = `
+          <input type="hidden" name="stock_id[]" value="${item.stock_id}">
+          <input type="hidden" class="qty-field" name="quantity[]" value="${valAttr}">
+        `;
+        stockFields.innerHTML += hiddenField;
+      });
+      
+      if (!hasItems) {
+        itemsList.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No items to distribute</td></tr>';
+      }
+      
+      console.log('✅ Card details loaded successfully');
+      
+      // Capture quantity input values on form submit
+      const form = document.getElementById('quickDistributeForm');
+      form.onsubmit = function(e) {
+        const inputs = document.querySelectorAll('#itemsList input');
+        const qtyFields = document.querySelectorAll('.qty-field');
+        inputs.forEach((input, idx) => {
+          if (qtyFields[idx]) {
+            qtyFields[idx].value = input.value;
+          }
+        });
+      };
+    })
+    .catch(err => {
+      console.error('❌ Fetch error:', err);
+      alert('❌ Failed to fetch card details: ' + err.message);
+      document.getElementById('qrScanWaiting').style.display = 'block';
+      document.getElementById('qrScanResult').style.display = 'none';
+    });
+}
+
+function resetQRScanner() {
+  document.getElementById('qrScanResult').style.display = 'none';
+  document.getElementById('qrScanWaiting').style.display = 'block';
+  document.getElementById('manualQRInput').value = '';
+}
+
+// ====== EVENT LISTENERS ======
+document.getElementById('startQRBtn').addEventListener('click', startQRScanner);
+document.getElementById('stopQRBtn').addEventListener('click', stopQRScanner);
+
+document.getElementById('manualQRInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    const cardNumber = this.value.trim();
+    if (cardNumber) {
+      processScannedCard(cardNumber);
+    }
+  }
+});
+
+// ====== AUTO-START SCANNER ON DASHBOARD LOAD ======
+window.addEventListener('load', function() {
+  console.log('📱 Dashboard loaded - Auto-starting QR scanner...');
+  setTimeout(() => {
+    startQRScanner();
+  }, 500);
+});
+</script>
+{% endblock %}

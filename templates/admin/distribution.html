@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Distribution Records – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#1d4ed8,#60a5fa)"><i class="bi bi-arrow-left-right"></i></div>
+    <div>
+      <div class="page-title">Distribution Records</div>
+      <div class="page-subtitle">Showing last 200 distribution transactions</div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th><th>Card No.</th><th>Holder</th><th>Shop</th>
+            <th>Item</th><th>Qty</th><th>Staff</th><th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in distributions %}
+          <tr>
+            <td>{{ d.distribution_id }}</td>
+            <td><span class="badge bg-secondary">{{ d.card_number }}</span></td>
+            <td>{{ d.holder_name }}</td>
+            <td><small>{{ d.shop_name }}</small></td>
+            <td>{{ d.item_name }}</td>
+            <td>{{ d.quantity_distributed }} {{ d.unit }}</td>
+            <td>{{ d.staff_name }}</td>
+            <td><span class="text-muted small">{{ d.date }}</span></td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">No distribution records found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

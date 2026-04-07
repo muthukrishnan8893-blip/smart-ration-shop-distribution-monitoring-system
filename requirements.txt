@@ -1,0 +1,10 @@
+# Smart Ration Shop Distribution Monitoring System
+# Python dependencies
+
+Flask==3.0.3
+mysql-connector-python==8.3.0
+Werkzeug==3.0.3
+qrcode[pil]==7.4.2
+Pillow==10.3.0
+requests>=2.31.0
+twilio>=8.0.0

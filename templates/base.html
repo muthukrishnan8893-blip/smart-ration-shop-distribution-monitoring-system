@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{% block title %}TN Ration Shop – Civil Supplies{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<div id="wrapper">
+
+  <!-- ════════════════════════════════════════════
+       SIDEBAR
+       ════════════════════════════════════════════ -->
+  <nav id="sidebar">
+
+    <!-- TN Government Banner -->
+    <div class="sidebar-tn-banner">
+      <span class="tn-tamil-text">தமிழ்நாடு அரசு</span>
+      <span class="tn-eng-text">Government of Tamil Nadu</span>
+    </div>
+
+    <!-- Brand -->
+    <a href="#" class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-shop-window"></i></div>
+      <div class="brand-text">
+        <div class="t1">TN Ration Shop</div>
+        <div class="t2">சிவில் சப்ளைஸ் கார்ப்பரேஷன்</div>
+      </div>
+    </a>
+
+    <!-- Nav links -->
+    <div class="sidebar-nav">
+
+      {% if session.get('role') == 'admin' %}
+        <div class="nav-section-label">Main Menu</div>
+        <a class="nav-link {% if request.endpoint=='admin_dashboard' %}active{% endif %}"
+           href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_shops' %}active{% endif %}"
+           href="{{ url_for('admin_shops') }}">
+          <i class="bi bi-building"></i> Shops
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_staff' %}active{% endif %}"
+           href="{{ url_for('admin_staff') }}">
+          <i class="bi bi-people"></i> Staff
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_rationcards' %}active{% endif %}"
+           href="{{ url_for('admin_rationcards') }}">
+          <i class="bi bi-credit-card-2-front"></i> Ration Cards
+        </a>
+        <div class="nav-section-label">Operations</div>
+        <a class="nav-link {% if request.endpoint=='admin_stock' %}active{% endif %}"
+           href="{{ url_for('admin_stock') }}">
+          <i class="bi bi-boxes"></i> Stock
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_distribution' %}active{% endif %}"
+           href="{{ url_for('admin_distribution') }}">
+          <i class="bi bi-arrow-left-right"></i> Distribution
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_complaints' %}active{% endif %}"
+           href="{{ url_for('admin_complaints') }}">
+          <i class="bi bi-exclamation-circle"></i> Complaints
+        </a>
+        <a class="nav-link {% if request.endpoint=='admin_reports' %}active{% endif %}"
+           href="{{ url_for('admin_reports') }}">
+          <i class="bi bi-file-bar-graph"></i> Reports
+        </a>
+
+      {% elif session.get('role') == 'staff' %}
+        <div class="nav-section-label">Staff Panel</div>
+        <a class="nav-link {% if request.endpoint=='staff_dashboard' %}active{% endif %}"
+           href="{{ url_for('staff_dashboard') }}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint=='staff_distribution' %}active{% endif %}"
+           href="{{ url_for('staff_distribution') }}">
+          <i class="bi bi-arrow-left-right"></i> Distribution
+        </a>
+        <a class="nav-link {% if request.endpoint=='staff_stock' %}active{% endif %}"
+           href="{{ url_for('staff_stock') }}">
+          <i class="bi bi-boxes"></i> Stock
+        </a>
+        <a class="nav-link {% if request.endpoint=='staff_cardholders' %}active{% endif %}"
+           href="{{ url_for('staff_cardholders') }}">
+          <i class="bi bi-credit-card-2-front"></i> Card Holders
+        </a>
+
+      {% elif session.get('role') == 'user' %}
+        <div class="nav-section-label">My Account</div>
+        <a class="nav-link {% if request.endpoint=='user_dashboard' %}active{% endif %}"
+           href="{{ url_for('user_dashboard') }}">
+          <i class="bi bi-house"></i> Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint=='user_family' %}active{% endif %}"
+           href="{{ url_for('user_family') }}">
+          <i class="bi bi-people"></i> Family Members
+        </a>
+        <a class="nav-link {% if request.endpoint=='user_history' %}active{% endif %}"
+           href="{{ url_for('user_history') }}">
+          <i class="bi bi-clock-history"></i> History
+        </a>
+        <a class="nav-link {% if request.endpoint=='user_complaint' %}active{% endif %}"
+           href="{{ url_for('user_complaint') }}">
+          <i class="bi bi-chat-left-dots"></i> Complaints
+        </a>
+      {% endif %}
+
+    </div><!-- /sidebar-nav -->
+
+    <!-- ── Sidebar Footer: User info + Logout ── -->
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">
+          {{ session.get('name','U')[0].upper() }}
+        </div>
+        <div class="sidebar-user-info">
+          <div class="u-name">{{ session.get('name','User') }}</div>
+          <div class="u-role">{{ session.get('role','') }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn-logout">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+    </div>
+
+  </nav>
+  <!-- END SIDEBAR -->
+
+  <!-- ════════════════════════════════════════════
+       PAGE CONTENT
+       ════════════════════════════════════════════ -->
+  <div id="page-content-wrapper">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+      <button class="topbar-toggle" id="sidebarToggle">
+        <i class="bi bi-list"></i>
+      </button>
+      <span class="topbar-title">
+        <i class="bi bi-shop-window"></i>
+        தமிழ்நாடு பொது விநியோக முறை – Smart Ration Distribution System
+      </span>
+      <div class="topbar-end">
+        <span class="topbar-badge role-{{ session.get('role','') }}">
+          {{ session.get('role','').capitalize() }}
+        </span>
+        {% if session.get('role') == 'user' %}
+          <span class="topbar-badge role-card">{{ session.get('card_number','') }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    <div class="px-4 pt-3">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message | safe }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <!-- Main content -->
+    <main class="page-wrapper">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- END PAGE CONTENT -->
+
+</div><!-- END wrapper -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

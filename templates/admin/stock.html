@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Stock Management – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#b45309,#f59e0b)"><i class="bi bi-boxes"></i></div>
+    <div>
+      <div class="page-title">Stock Management</div>
+      <div class="page-subtitle">Monitor and update inventory levels</div>
+    </div>
+  </div>
+  <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#addStockModal">
+    <i class="bi bi-plus-circle me-1"></i>Add Stock Item
+  </button>
+</div>
+
+<!-- Low stock alert -->
+{% set item_icons = {
+  'rice': '🍚', 'wheat': '🌾', 'dal': '🫘', 'sugar': '🍬',
+  'kerosene': '🛢️', 'oil': '🫙', 'flour': '🌾', 'maize': '🌽',
+  'salt': '🧂', 'pulses': '🫘'
+} %}
+{% set low = stock | selectattr('low_alert','equalto',1) | list %}
+{% if low %}
+<div class="alert alert-danger d-flex align-items-center">
+  <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+  <span><strong>{{ low|length }} items</strong> are below minimum threshold! Restock immediately.</span>
+</div>
+{% endif %}
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr><th>#</th><th>Item</th><th>Quantity</th><th>Unit</th><th>Min Threshold</th>
+              <th>Shop</th><th>Status</th><th>Last Updated</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for s in stock %}
+          {% set icon = item_icons.get(s.item_name | lower, '📦') %}
+          <tr class="{{ 'table-danger' if s.low_alert else '' }}">
+            <td>{{ s.stock_id }}</td>
+            <td class="fw-semibold">
+              <span style="font-size:1.2rem;margin-right:6px">{{ icon }}</span>{{ s.item_name }}
+            </td>
+            <td>
+              <span class="fw-bold {{ 'text-danger' if s.low_alert else 'text-success' }}">
+                {{ s.quantity }}
+              </span>
+            </td>
+            <td>{{ s.unit }}</td>
+            <td>{{ s.min_threshold }}</td>
+            <td>{{ s.shop_name }}</td>
+            <td>
+              {% if s.low_alert %}
+                <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Low</span>
+              {% else %}
+                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>OK</span>
+              {% endif %}
+            </td>
+            <td><small class="text-muted">{{ s.last_updated }}</small></td>
+            <td>
+              <button class="btn btn-warning btn-sm me-1"
+                      onclick="editStock({{ s.stock_id }},'{{ s.item_name }}',
+                               {{ s.quantity }},'{{ s.unit }}',{{ s.min_threshold }})">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <a href="{{ url_for('admin_delete_stock', stock_id=s.stock_id) }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Delete this stock item?')">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-center text-muted py-4">No stock items found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Stock Modal -->
+<div class="modal fade" id="addStockModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin_add_stock') }}">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add Stock Item</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Item Name <span class="text-danger">*</span></label>
+              <select name="item_name" class="form-select" required>
+                <option value="Rice">Rice</option>
+                <option value="Wheat">Wheat</option>
+                <option value="Sugar">Sugar</option>
+                <option value="Kerosene">Kerosene</option>
+                <option value="Dal">Dal</option>
+                <option value="Palm Oil">Palm Oil</option>
+                <option value="Salt">Salt</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Unit</label>
+              <select name="unit" class="form-select">
+                <option value="kg">kg</option>
+                <option value="ltr">ltr</option>
+                <option value="packet">packet</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Quantity <span class="text-danger">*</span></label>
+              <input type="number" name="quantity" class="form-control" step="0.01" min="0" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Min Threshold</label>
+              <input type="number" name="min_threshold" class="form-control" step="0.01" value="50"/>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Assign Shop <span class="text-danger">*</span></label>
+              <select name="shop_id" class="form-select" required>
+                {% for shop in shops %}
+                <option value="{{ shop.shop_id }}">{{ shop.shop_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning btn-sm">Add Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Stock Modal -->
+<div class="modal fade" id="editStockModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" id="editStockForm">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Stock</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Item Name</label>
+              <input type="text" name="item_name" id="editItemName" class="form-control" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Quantity</label>
+              <input type="number" name="quantity" id="editQty" class="form-control" step="0.01" min="0" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Unit</label>
+              <select name="unit" id="editUnit" class="form-select">
+                <option value="kg">kg</option>
+                <option value="ltr">ltr</option>
+                <option value="packet">packet</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Min Threshold</label>
+              <input type="number" name="min_threshold" id="editThreshold" class="form-control" step="0.01"/>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning btn-sm">Update Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function editStock(id, name, qty, unit, threshold) {
+  document.getElementById('editStockForm').action = '/admin/stock/edit/' + id;
+  document.getElementById('editItemName').value   = name;
+  document.getElementById('editQty').value        = qty;
+  document.getElementById('editUnit').value       = unit;
+  document.getElementById('editThreshold').value  = threshold;
+  new bootstrap.Modal(document.getElementById('editStockModal')).show();
+}
+</script>
+{% endblock %}

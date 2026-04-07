@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#b91c1c,#f87171)"><i class="bi bi-chat-left-dots"></i></div>
+    <div>
+      <div class="page-title">My Complaints</div>
+      <div class="page-subtitle">Submit and track your complaints</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Submit complaint -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-danger text-white fw-semibold">
+        <i class="bi bi-megaphone me-2"></i>Submit a Complaint
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('user_complaint') }}" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Describe your issue <span class="text-danger">*</span></label>
+            <textarea name="description" class="form-control" rows="6"
+                      placeholder="E.g. I did not receive my rice quota for this month..."
+                      required maxlength="1000"></textarea>
+            <div class="form-text">Max 1000 characters.</div>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-send me-2"></i>Submit Complaint
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complaint list -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-list-check me-1 text-info"></i>My Complaint History
+      </div>
+      <div class="card-body p-0">
+        {% for c in complaints %}
+        <div class="border-bottom p-3">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <span class="badge bg-dark">#{{ c.complaint_id }}</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge
+                {% if c.status == 'Pending' %}bg-warning text-dark
+                {% elif c.status == 'In Progress' %}bg-info text-dark
+                {% elif c.status == 'Resolved' %}bg-success
+                {% else %}bg-secondary{% endif %}">
+                <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
+                {{ c.status }}
+              </span>
+              <small class="text-muted">{{ c.date }}</small>
+            </div>
+          </div>
+          <p class="mb-1">{{ c.description }}</p>
+          {% if c.admin_remark %}
+          <div class="alert alert-info py-1 px-2 mb-0" style="font-size:.83rem">
+            <i class="bi bi-reply me-1"></i>
+            <strong>Admin:</strong> {{ c.admin_remark }}
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>
+          No complaints filed yet.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

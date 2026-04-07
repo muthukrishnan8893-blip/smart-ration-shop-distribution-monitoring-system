@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Ration Card Scan</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet"/>
+  <style>
+    body { background: #f0f3f8; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+    .scan-wrap { max-width: 480px; margin: 30px auto; padding: 16px; }
+    .scan-header {
+      background: linear-gradient(135deg, #1e7d4b, #34d399);
+      color: #fff;
+      border-radius: 18px 18px 0 0;
+      padding: 24px 24px 20px;
+      text-align: center;
+    }
+    .scan-header .brand { font-size: .78rem; opacity: .8; letter-spacing: .05em; text-transform: uppercase; }
+    .scan-header .card-num {
+      font-size: 1.3rem; font-weight: 700; letter-spacing: .06em;
+      background: rgba(255,255,255,.18); border-radius: 8px;
+      padding: 6px 14px; display: inline-block; margin-top: 8px;
+    }
+    .scan-body { background: #fff; border-radius: 0 0 18px 18px; padding: 22px 24px; box-shadow: 0 4px 24px rgba(0,0,0,.10); }
+    .info-row { display: flex; align-items: flex-start; margin-bottom: 14px; }
+    .info-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; margin-right: 12px; }
+    .info-label { font-size: .72rem; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
+    .info-value { font-size: .97rem; font-weight: 600; color: #111827; }
+    .type-badge {
+      display: inline-block; padding: 3px 14px; border-radius: 20px;
+      font-weight: 700; font-size: .85rem;
+    }
+    .type-apl  { background: #dbeafe; color: #1d4ed8; }
+    .type-bpl  { background: #fef9c3; color: #92400e; }
+    .type-aay  { background: #fee2e2; color: #991b1b; }
+    .status-active   { background: #d1fae5; color: #065f46; }
+    .status-inactive { background: #fee2e2; color: #991b1b; }
+    .entitle-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 20px; }
+    .entitle-box { text-align: center; background: #f8fafc; border-radius: 10px; padding: 10px 4px; }
+    .entitle-num { font-size: 1.4rem; font-weight: 700; color: #1e7d4b; line-height: 1; }
+    .entitle-item { font-size: .7rem; color: #6b7280; margin-top: 2px; }
+    .entitle-unit { font-size: .65rem; color: #9ca3af; }
+    .section-title { font-size: .78rem; font-weight: 700; text-transform: uppercase;
+                     letter-spacing: .06em; color: #6b7280; margin-bottom: 10px;
+                     display: flex; align-items: center; gap: 6px; }
+    .divider { border: none; border-top: 1px solid #f3f4f6; margin: 18px 0; }
+    .dist-row { display: flex; justify-content: space-between; align-items: center;
+                padding: 8px 12px; background: #f9fafb; border-radius: 8px; margin-bottom: 6px; }
+    .collected-badge { background: #d1fae5; color: #065f46; font-size: .7rem;
+                       padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+    .not-collected   { background: #fff7ed; color: #92400e; font-size: .7rem;
+                       padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+    .footer-note { text-align: center; font-size: .72rem; color: #9ca3af; margin-top: 18px; }
+    .member-chip { display: inline-flex; align-items: center; gap: 5px;
+                   background: #f3f4f6; border-radius: 20px; padding: 3px 10px;
+                   font-size: .78rem; color: #374151; margin: 3px 2px; }
+    .invalid-card { text-align: center; padding: 40px 20px; }
+    .scan-time { font-size: .72rem; color: #9ca3af; text-align: center; margin-top: 6px; }
+    @media print { body { background: #fff; } .scan-wrap { margin: 0; } }
+  </style>
+</head>
+<body>
+<div class="scan-wrap">
+
+{% if not card %}
+<!-- Card not found -->
+<div class="scan-body" style="border-radius:18px">
+  <div class="invalid-card">
+    <i class="bi bi-x-circle-fill text-danger" style="font-size:3rem"></i>
+    <h5 class="mt-3 fw-bold">Card Not Found</h5>
+    <p class="text-muted">No ration card registered with number<br/><strong>{{ card_number }}</strong></p>
+  </div>
+</div>
+
+{% else %}
+<!-- Header -->
+<div class="scan-header">
+  <div class="brand"><i class="bi bi-patch-check-fill me-1"></i>Smart Ration Shop · Card Verification</div>
+  <div class="card-num">{{ card.card_number }}</div>
+  <div class="mt-2">
+    <span class="type-badge type-{{ card.card_type | lower }}">{{ card.card_type }}</span>
+    &nbsp;
+    <span class="type-badge {{ 'status-active' if card.status == 'Active' else 'status-inactive' }}">
+      {{ card.status }}
+    </span>
+  </div>
+  <div class="scan-time mt-2" style="color:rgba(255,255,255,.7)">
+    Scanned: <span id="scanTime"></span>
+  </div>
+</div>
+
+<!-- Body -->
+<div class="scan-body">
+
+  <!-- Holder Info -->
+  <div class="info-row">
+    <div class="info-icon" style="background:#eff6ff;color:#3b82f6"><i class="bi bi-person-fill"></i></div>
+    <div>
+      <div class="info-label">Holder Name</div>
+      <div class="info-value">{{ card.holder_name }}</div>
+    </div>
+  </div>
+
+  <div class="info-row">
+    <div class="info-icon" style="background:#f0fdf4;color:#22c55e"><i class="bi bi-shop"></i></div>
+    <div>
+      <div class="info-label">Assigned Shop</div>
+      <div class="info-value">{{ card.shop_name }}</div>
+    </div>
+  </div>
+
+  <div class="info-row">
+    <div class="info-icon" style="background:#fef9c3;color:#d97706"><i class="bi bi-telephone-fill"></i></div>
+    <div>
+      <div class="info-label">Phone</div>
+      <div class="info-value">{{ card.phone }}</div>
+    </div>
+  </div>
+
+  <div class="info-row">
+    <div class="info-icon" style="background:#faf5ff;color:#9333ea"><i class="bi bi-geo-alt-fill"></i></div>
+    <div>
+      <div class="info-label">Address</div>
+      <div class="info-value" style="font-size:.88rem">{{ card.address }}</div>
+    </div>
+  </div>
+
+  <!-- Family Members -->
+  {% if members %}
+  <hr class="divider"/>
+  <div class="section-title"><i class="bi bi-people-fill"></i> Family Members ({{ members|length }})</div>
+  <div class="mb-3">
+    {% for m in members %}
+    <span class="member-chip"><i class="bi bi-person"></i> {{ m.name }}
+      <span style="color:#9ca3af;font-size:.7rem">· {{ m.relation }}</span>
+    </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Monthly Entitlement -->
+  <hr class="divider"/>
+  <div class="section-title"><i class="bi bi-gift-fill"></i> Monthly Entitlement</div>
+  <div class="entitle-grid">
+    {% for item, qty in entitlement.items() %}
+    <div class="entitle-box">
+      <div class="entitle-num">{{ qty }}</div>
+      <div class="entitle-item">{{ item | capitalize }}</div>
+      <div class="entitle-unit">{% if item == 'kerosene' %}litres{% else %}kg{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Today's Distribution -->
+  <hr class="divider"/>
+  <div class="section-title"><i class="bi bi-calendar-check-fill"></i> Today's Collections</div>
+  {% if today_dist %}
+  {% for d in today_dist %}
+  <div class="dist-row">
+    <span class="fw-semibold" style="font-size:.88rem">{{ d.item_name }}</span>
+    <span style="font-size:.85rem;color:#374151">{{ d.quantity_distributed }} {{ d.unit }}</span>
+    <span class="collected-badge"><i class="bi bi-check me-1"></i>Collected</span>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="dist-row">
+    <span style="font-size:.85rem;color:#6b7280">No rations collected today</span>
+    <span class="not-collected">Pending</span>
+  </div>
+  {% endif %}
+
+</div>
+<!-- End scan-body -->
+
+{% endif %}
+
+<div class="footer-note">Smart Ration Shop Distribution Monitoring System</div>
+</div>
+
+<script>
+  const t = new Date();
+  const el = document.getElementById('scanTime');
+  if (el) el.textContent = t.toLocaleString('en-IN', {
+    day:'numeric', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit'
+  });
+</script>
+</body>
+</html>

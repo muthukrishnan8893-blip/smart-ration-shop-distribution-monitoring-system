@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Reports – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#6d28d9,#a78bfa)"><i class="bi bi-file-bar-graph"></i></div>
+    <div>
+      <div class="page-title">Reports</div>
+      <div class="page-subtitle">Monthly distribution and stock analytics</div>
+    </div>
+  </div>
+  <form method="GET" class="d-flex align-items-center gap-2">
+    <select name="month" class="form-select form-select-sm" style="width:130px">
+      {% for m in range(1,13) %}
+      <option value="{{ m }}" {{ 'selected' if m == month }}>
+        {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1] }}
+      </option>
+      {% endfor %}
+    </select>
+    <input type="number" name="year" class="form-control form-control-sm" value="{{ year }}"
+           min="2020" max="2030" style="width:90px"/>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+    <button type="button" class="btn btn-sm btn-success" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i>Print
+    </button>
+  </form>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" id="reportTabs">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDist">
+      <i class="bi bi-arrow-left-right me-1"></i>Distribution
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabStock">
+      <i class="bi bi-boxes me-1"></i>Stock
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCards">
+      <i class="bi bi-card-list me-1"></i>Ration Cards
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabComplaints">
+      <i class="bi bi-exclamation-circle me-1"></i>Complaints
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- Distribution Report -->
+  <div class="tab-pane fade show active" id="tabDist">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">
+        Monthly Distribution Report –
+        {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][month-1] }}
+        {{ year }}
+        <span class="badge bg-primary ms-2">{{ dist_report|length }} records</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr><th>Card No.</th><th>Holder</th><th>Shop</th><th>Item</th><th>Qty</th><th>Staff</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+              {% for r in dist_report %}
+              <tr>
+                <td>{{ r.card_number }}</td>
+                <td>{{ r.holder_name }}</td>
+                <td>{{ r.shop_name }}</td>
+                <td>{{ r.item_name }}</td>
+                <td>{{ r.quantity_distributed }}</td>
+                <td>{{ r.staff_name }}</td>
+                <td>{{ r.date }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-3">No records for this period.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock Report -->
+  <div class="tab-pane fade" id="tabStock">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">Stock Report</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr><th>Item</th><th>Shop</th><th>Quantity</th><th>Unit</th><th>Min Threshold</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for r in stock_report %}
+              <tr>
+                <td class="fw-semibold">{{ r.item_name }}</td>
+                <td>{{ r.shop_name }}</td>
+                <td>{{ r.quantity }}</td>
+                <td>{{ r.unit }}</td>
+                <td>{{ r.min_threshold }}</td>
+                <td>
+                  <span class="badge {{ 'bg-danger' if r.stock_status == 'Low' else 'bg-success' }}">
+                    {{ r.stock_status }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ration Cards Report -->
+  <div class="tab-pane fade" id="tabCards">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">Ration Card Holder Report</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr><th>Card No.</th><th>Holder</th><th>Type</th><th>Shop</th><th>Members</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for r in card_report %}
+              <tr>
+                <td>{{ r.card_number }}</td>
+                <td>{{ r.holder_name }}</td>
+                <td><span class="badge bg-info text-dark">{{ r.card_type }}</span></td>
+                <td>{{ r.shop_name }}</td>
+                <td>{{ r.member_count }}</td>
+                <td>
+                  <span class="badge {{ 'bg-success' if r.status=='Active' else 'bg-secondary' }}">
+                    {{ r.status }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complaints Report -->
+  <div class="tab-pane fade" id="tabComplaints">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">Complaint Report</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Card No.</th><th>Holder</th><th>Description</th><th>Date</th><th>Status</th><th>Remark</th></tr>
+            </thead>
+            <tbody>
+              {% for r in complaint_report %}
+              <tr>
+                <td>{{ r.complaint_id }}</td>
+                <td>{{ r.card_number }}</td>
+                <td>{{ r.holder_name }}</td>
+                <td><small>{{ r.description[:60] }}...</small></td>
+                <td>{{ r.date }}</td>
+                <td>
+                  <span class="badge
+                    {% if r.status=='Pending' %}bg-warning text-dark
+                    {% elif r.status=='Resolved' %}bg-success
+                    {% else %}bg-secondary{% endif %}">
+                    {{ r.status }}
+                  </span>
+                </td>
+                <td><small>{{ r.admin_remark or '-' }}</small></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

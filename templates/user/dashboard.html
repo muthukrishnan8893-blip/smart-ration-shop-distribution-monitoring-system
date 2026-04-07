@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard – Ration Card{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#1d4ed8,#60a5fa)"><i class="bi bi-house"></i></div>
+    <div>
+      <div class="page-title">My Ration Dashboard</div>
+      <div class="page-subtitle">Your card details and distribution summary</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Card Info -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0 h-100" style="border-top:3px solid #3b82f6!important">
+      <div class="card-header fw-semibold" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff">
+        <i class="bi bi-credit-card me-2"></i>Ration Card Details
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <div class="text-muted small">Card Number</div>
+            <div class="fw-bold fs-5">{{ card.card_number }}</div>
+          </div>
+          <span class="badge fs-6
+            {% if card.card_type=='APL' %}bg-primary
+            {% elif card.card_type=='BPL' %}bg-warning text-dark
+            {% else %}bg-danger{% endif %}">
+            {{ card.card_type }}
+          </span>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="text-muted small">Holder Name</div>
+            <div class="fw-semibold">{{ card.holder_name }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted small">Phone</div>
+            <div class="fw-semibold">{{ card.phone }}</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted small">Address</div>
+            <div class="fw-semibold">{{ card.address }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted small">Assigned Shop</div>
+            <div class="fw-semibold">{{ card.shop_name }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted small">Shop Contact</div>
+            <div class="fw-semibold">{{ card.shop_contact }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted small">Issue Date</div>
+            <div class="fw-semibold">{{ card.issue_date }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted small">Status</div>
+            <span class="badge {{ 'bg-success' if card.status=='Active' else 'bg-danger' }}">
+              {{ card.status }}
+            </span>
+          </div>
+        </div>
+
+        <!-- QR Code -->
+        {% if qr_img %}
+        <div class="text-center mt-3 border-top pt-3">
+          <p class="text-muted small mb-2"><i class="bi bi-qr-code me-1"></i>Scan QR at shop counter</p>
+          <img src="data:image/png;base64,{{ qr_img }}" alt="QR Code" id="qrCodeImg"
+               class="img-fluid rounded shadow-sm" style="max-width:150px; cursor:pointer;"/>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="printQR()">
+              <i class="bi bi-printer me-1"></i>Print
+            </button>
+            <button class="btn btn-sm btn-outline-info" onclick="downloadQR()">
+              <i class="bi bi-download me-1"></i>Download
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Entitlement -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0 mb-3" style="border-top:3px solid #22c55e!important">
+      <div class="card-header fw-semibold" style="background:linear-gradient(135deg,#065f46,#34d399);color:#fff">
+        <i class="bi bi-gift me-2"></i>Monthly Ration Entitlement
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          {% for item, qty in entitlement.items() %}
+          <div class="col-6 col-md-3">
+            <div class="text-center p-2 bg-light rounded">
+              <div class="fw-bold fs-4 text-success">{{ qty }}</div>
+              <div class="text-muted small text-capitalize">{{ item }}</div>
+              <div class="text-muted" style="font-size:.7rem">
+                {% if item == 'kerosene' %}litres{% else %}kg{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="text-muted small mt-2 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          Based on card type ({{ card.card_type }}) and {{ entitlement.rice // (entitlement.rice / (entitlement.rice / 1)) | int }} family members.
+        </p>
+      </div>
+    </div>
+
+    <!-- Recent distributions -->
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span><i class="bi bi-clock-history me-1 text-info"></i>Recent Distributions</span>
+        <a href="{{ url_for('user_history') }}" class="btn btn-sm btn-outline-info">View All</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+              <tr><th>Item</th><th>Qty</th><th>Staff</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+              {% for d in recent_dist %}
+              <tr>
+                <td>{{ d.item_name }}</td>
+                <td>{{ d.quantity_distributed }} {{ d.unit }}</td>
+                <td>{{ d.staff_name }}</td>
+                <td><small>{{ d.date }}</small></td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-3">No distributions yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function printQR() {
+  const printWindow = window.open('', '', 'width=400,height=500');
+  const cardNum = document.querySelector('.fw-bold.fs-5').textContent;
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Ration Card QR</title>
+        <style>
+          body { font-family: Arial; text-align: center; padding: 20px; }
+          h3 { margin-bottom: 20px; }
+          img { max-width: 300px; }
+          p { margin-top: 20px; font-size: 12px; color: #666; }
+        </style>
+      </head>
+      <body>
+        <h3>Ration Card QR Code</h3>
+        <p><strong>Card: ${cardNum}</strong></p>
+        ${document.getElementById('qrCodeImg').outerHTML}
+        <p>Scan this QR at the ration shop counter for distribution</p>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  printWindow.print();
+}
+
+function downloadQR() {
+  const link = document.createElement('a');
+  link.href = document.getElementById('qrCodeImg').src;
+  link.download = 'ration-card-qr.png';
+  link.click();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>பதிவு – TN Ration Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg,#0b1e2d 0%,#0a4a1e 60%,#0b1e2d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 15px;
+      font-family: 'Noto Sans','Segoe UI', sans-serif;
+    }
+    /* TN Gov strip */
+    .tn-top-strip {
+      width: 100%; max-width: 540px;
+      background: linear-gradient(90deg,#0a4a1e,#0b6b2e,#0a4a1e);
+      border-bottom: 3px solid #f0a800;
+      border-radius: 12px 12px 0 0;
+      padding: 7px 20px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .tn-strip-text .tn-t1 { color: #f0a800; font-size: .85rem; font-weight: 700; display: block;
+      font-family: 'Noto Sans Tamil','Noto Sans',sans-serif; }
+    .tn-strip-text .tn-t2 { color: rgba(255,255,255,.6); font-size: .63rem; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase; display: block; }
+    .register-card {
+      background: #fdfaf3;
+      border-radius: 0 0 16px 16px;
+      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+      width: 100%;
+      max-width: 540px;
+      overflow: hidden;
+    }
+    .register-header {
+      background: linear-gradient(135deg, #0b1e2d, #1b3a5c);
+      color: #fff;
+      padding: 26px 30px 18px;
+      text-align: center;
+      border-bottom: 3px solid #f0a800;
+    }
+    .register-header .logo-icon {
+      font-size: 2.4rem;
+      background: linear-gradient(135deg,#d6420a,#ff7a00);
+      width: 62px; height: 62px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px;
+      box-shadow: 0 6px 20px rgba(214,66,10,.40);
+    }
+    .register-header .tn-tamil { font-family: 'Noto Sans Tamil','Noto Sans',sans-serif;
+      font-size: .85rem; font-weight: 600; color: #f0a800; display: block; margin-bottom: 2px; }
+    .register-header h4 { font-weight: 800; margin: 0; font-size: 1.3rem; }
+    .register-header p  { opacity: .7; margin: 3px 0 0; font-size: .82rem; }
+    .register-body { padding: 24px 30px 28px; }
+
+    /* Role tabs */
+    .role-tabs { display: flex; gap: 7px; margin-bottom: 20px; }
+    .role-tab {
+      flex: 1; padding: 9px 6px;
+      border: 1.5px solid #d8c8a0;
+      border-radius: 10px;
+      background: #fffbf0;
+      cursor: pointer;
+      text-align: center;
+      font-size: .8rem;
+      font-weight: 600;
+      color: #7a5c30;
+      transition: all .2s;
+    }
+    .role-tab:hover { border-color: #d6420a; color: #d6420a; background: #fff8f0; }
+    .role-tab.active {
+      background: linear-gradient(135deg, #d6420a, #ff7a00);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(214,66,10,.3);
+    }
+    .role-tab i { display: block; font-size: 1.1rem; margin-bottom: 3px; }
+
+    /* Form panel */
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+
+    .form-label { font-weight: 700; font-size: .82rem; color: #3a2800; margin-bottom: 4px; }
+    .form-control, .form-select {
+      border-radius: 9px;
+      border: 1.5px solid #d8c8a0;
+      padding: 10px 14px;
+      font-size: .88rem;
+      background: #fffdf8;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: #d6420a;
+      box-shadow: 0 0 0 3px rgba(214,66,10,.10);
+      background: #fff;
+    }
+    .input-group .form-control { border-radius: 9px 0 0 9px !important; }
+    .input-group .btn {
+      border-radius: 0 9px 9px 0 !important;
+      border-color: #d8c8a0; color: #7a5c30;
+    }
+    .input-group .btn:hover { background: #fff8f0; color: #d6420a; }
+
+    .btn-register {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #0b1e2d, #1b4060);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 4px 16px rgba(11,30,45,.28);
+      transition: opacity .2s, transform .15s;
+    }
+    .btn-register:hover { opacity: .9; transform: translateY(-1px); }
+
+    .login-link { text-align: center; margin-top: 16px; font-size: .82rem; color: #7a5c30; }
+    .login-link a { color: #d6420a; font-weight: 700; text-decoration: none; }
+    .login-link a:hover { text-decoration: underline; }
+
+    .card-type-row { display: flex; gap: 10px; }
+    .card-type-option { flex: 1; }
+    .card-type-option input[type="radio"] { display: none; }
+    .card-type-option label {
+      display: block; text-align: center; padding: 9px 4px;
+      border: 1.5px solid #d8c8a0; border-radius: 8px;
+      cursor: pointer; font-weight: 700; font-size: .78rem;
+      transition: all .2s; color: #7a5c30; background: #fffbf0;
+    }
+    .card-type-option input:checked + label.aay { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+    .card-type-option input:checked + label.phh { border-color: #ef4444; background: #fff1f0; color: #7f1d1d; }
+    .card-type-option input:checked + label.nphh { border-color: #3b82f6; background: #eff6ff; color: #1e40af; }
+    .card-type-option label span { display: block; font-size: .68rem; font-weight: 400; opacity: .75; }
+
+    /* Alerts */
+    .alert { border-radius: 9px; font-size: .84rem; border-left: 3px solid;
+      border-top: none; border-right: none; border-bottom: none; }
+    .alert-danger  { background: #fff1f0; color: #7f1d1d; border-left-color: #ef4444; }
+    .alert-success { background: #f0fdf4; color: #14532d; border-left-color: #22c55e; }
+    .alert-info    { background: #fffbeb; color: #78350f; border-left-color: #f59e0b; }
+  </style>
+</head>
+<body>
+
+<!-- TN Government Header Strip -->
+<div class="tn-top-strip">
+  <div style="font-size:1.3rem">🏛️</div>
+  <div class="tn-strip-text">
+    <span class="tn-t1">தமிழ்நாடு சிவில் சப்ளைஸ் கார்ப்பரேஷன்</span>
+    <span class="tn-t2">Tamil Nadu Civil Supplies – Register</span>
+  </div>
+  <div style="font-size:1.3rem">🏛️</div>
+</div>
+
+<div class="register-card">
+  <!-- Header -->
+  <div class="register-header">
+    <div class="logo-icon"><i class="bi bi-shop"></i></div>
+    <span class="tn-tamil">இலவச விநியோக முறை</span>
+    <h4>TN Ration Shop</h4>
+    <p>பதிவு &ndash; Create your account</p>
+  </div>
+
+  <!-- Body -->
+  <div class="register-body">
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'danger' else ('success' if category == 'success' else 'info') }} alert-dismissible fade show" role="alert">
+          {{ message | safe }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <!-- Role selector -->
+    <div class="role-tabs">
+      <div class="role-tab {% if role == 'admin' %}active{% endif %}" onclick="switchRole('admin')">
+        <i class="bi bi-shield-lock"></i>Admin
+      </div>
+      <div class="role-tab {% if role == 'staff' %}active{% endif %}" onclick="switchRole('staff')">
+        <i class="bi bi-person-badge"></i>Staff
+      </div>
+      <div class="role-tab {% if role == 'user' %}active{% endif %}" onclick="switchRole('user')">
+        <i class="bi bi-person-vcard"></i>Card Holder
+      </div>
+    </div>
+
+    <!-- ── ADMIN FORM ── -->
+    <div class="form-panel {% if role == 'admin' %}active{% endif %}" id="panel-admin">
+      <form method="POST" action="/register" onsubmit="return validateForm('admin')">
+        <input type="hidden" name="role" value="admin" />
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-person me-1"></i>Full Name</label>
+          <input type="text" name="name" class="form-control" placeholder="Enter full name" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-at me-1"></i>Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Choose a username" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-lock me-1"></i>Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="admin_pass" class="form-control" placeholder="Min 6 characters" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('admin_pass', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label"><i class="bi bi-lock-fill me-1"></i>Confirm Password</label>
+          <div class="input-group">
+            <input type="password" name="confirm_password" id="admin_confirm" class="form-control" placeholder="Re-enter password" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('admin_confirm', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-register"><i class="bi bi-person-plus-fill me-2"></i>Register as Admin</button>
+      </form>
+    </div>
+
+    <!-- ── STAFF FORM ── -->
+    <div class="form-panel {% if role == 'staff' %}active{% endif %}" id="panel-staff">
+      <form method="POST" action="/register" onsubmit="return validateForm('staff')">
+        <input type="hidden" name="role" value="staff" />
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-person me-1"></i>Full Name</label>
+          <input type="text" name="name" class="form-control" placeholder="Enter full name" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-at me-1"></i>Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Choose a username" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-shop me-1"></i>Assigned Shop</label>
+          <select name="shop_id" class="form-select" required>
+            <option value="">-- Select your shop --</option>
+            {% for shop in shops %}
+              <option value="{{ shop.shop_id }}">{{ shop.shop_name }} – {{ shop.location }}</option>
+            {% endfor %}
+          </select>
+          {% if not shops %}
+            <div class="form-text text-danger"><i class="bi bi-exclamation-triangle me-1"></i>No shops available. Ask admin to add shops first.</div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-lock me-1"></i>Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="staff_pass" class="form-control" placeholder="Min 6 characters" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('staff_pass', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label"><i class="bi bi-lock-fill me-1"></i>Confirm Password</label>
+          <div class="input-group">
+            <input type="password" name="confirm_password" id="staff_confirm" class="form-control" placeholder="Re-enter password" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('staff_confirm', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-register"><i class="bi bi-person-plus-fill me-2"></i>Register as Staff</button>
+      </form>
+    </div>
+
+    <!-- ── CARD HOLDER FORM ── -->
+    <div class="form-panel {% if role == 'user' %}active{% endif %}" id="panel-user">
+      <form method="POST" action="/register" onsubmit="return validateForm('user')">
+        <input type="hidden" name="role" value="user" />
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-person me-1"></i>Full Name</label>
+          <input type="text" name="holder_name" class="form-control" placeholder="Head of household name" required />
+        </div>
+        <div class="row mb-3">
+          <div class="col-6">
+            <label class="form-label"><i class="bi bi-telephone me-1"></i>Phone Number</label>
+            <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile" maxlength="15" required />
+          </div>
+          <div class="col-6">
+            <label class="form-label"><i class="bi bi-shop me-1"></i>Ration Shop</label>
+            <select name="shop_id" class="form-select" required>
+              <option value="">-- Select shop --</option>
+              {% for shop in shops %}
+                <option value="{{ shop.shop_id }}">{{ shop.shop_name }} – {{ shop.location }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-geo-alt me-1"></i>Address</label>
+          <textarea name="address" class="form-control" rows="2" placeholder="Full residential address" required></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-card-list me-1"></i>Card Type</label>
+          <div class="card-type-row">
+            <div class="card-type-option">
+              <input type="radio" name="card_type" id="ct_apl" value="APL" checked />
+              <label for="ct_apl">APL<span>Above Poverty Line</span></label>
+            </div>
+            <div class="card-type-option">
+              <input type="radio" name="card_type" id="ct_bpl" value="BPL" />
+              <label for="ct_bpl">BPL<span>Below Poverty Line</span></label>
+            </div>
+            <div class="card-type-option">
+              <input type="radio" name="card_type" id="ct_aay" value="AAY" />
+              <label for="ct_aay">AAY<span>Antyodaya Anna Yojana</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-lock me-1"></i>Password</label>
+          <div class="input-group">
+            <input type="password" name="password" id="user_pass" class="form-control" placeholder="Min 6 characters" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('user_pass', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-lock-fill me-1"></i>Confirm Password</label>
+          <div class="input-group">
+            <input type="password" name="confirm_password" id="user_confirm" class="form-control" placeholder="Re-enter password" required />
+            <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('user_confirm', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="alert alert-info py-2 mb-3" style="font-size:.82rem;">
+          <i class="bi bi-info-circle me-1"></i>
+          A unique <strong>Ration Card Number</strong> will be auto-generated after registration. Use it to login.
+        </div>
+        <button type="submit" class="btn-register"><i class="bi bi-person-plus-fill me-2"></i>Register as Card Holder</button>
+      </form>
+    </div>
+
+    <!-- Back to login -->
+    <div class="login-link">
+      உள்நுழைவு இருக்கிறதா? <a href="/login">Login here</a>
+    </div>
+
+  </div><!-- /register-body -->
+</div><!-- /register-card -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Switch active role tab & form panel
+  function switchRole(role) {
+    document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('panel-' + role).classList.add('active');
+  }
+
+  // Toggle password visibility
+  function togglePwd(id, btn) {
+    const inp = document.getElementById(id);
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      btn.innerHTML = '<i class="bi bi-eye-slash"></i>';
+    } else {
+      inp.type = 'password';
+      btn.innerHTML = '<i class="bi bi-eye"></i>';
+    }
+  }
+
+  // Client-side password match validation
+  function validateForm(role) {
+    const pass    = document.getElementById(role + '_pass').value;
+    const confirm = document.getElementById(role + '_confirm').value;
+    if (pass !== confirm) {
+      alert('Passwords do not match. Please try again.');
+      return false;
+    }
+    if (pass.length < 6) {
+      alert('Password must be at least 6 characters.');
+      return false;
+    }
+    return true;
+  }
+</script>
+</body>
+</html>

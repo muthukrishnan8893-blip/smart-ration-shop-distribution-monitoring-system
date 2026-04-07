@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Record Distribution – Staff{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#1d4ed8,#60a5fa)"><i class="bi bi-arrow-left-right"></i></div>
+    <div>
+      <div class="page-title">Record Distribution</div>
+      <div class="page-subtitle">Log ration distribution for card holders</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Distribution form -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-primary text-white fw-semibold">
+        <i class="bi bi-plus-circle me-2"></i>New Distribution Entry
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('staff_distribution') }}" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-credit-card me-2"></i>Ration Card Holder 
+              <span class="text-danger">*</span>
+            </label>
+            <select name="card_id" class="form-select" id="cardSelect" required style="font-size: 16px; padding: 10px;">
+              <option value="">-- Select card holder --</option>
+              {% for c in cards %}
+              <option value="{{ c.card_id }}" data-card="{{ c.card_number }}">{{ c.card_number }} – {{ c.holder_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          
+          <div id="allocation-container" class="mt-3">
+              <!-- Dynamically filled with API -->
+          </div>
+
+          <div id="single-item-group">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Stock Item (Manual Entry Override)</label>
+              <select name="stock_id" class="form-select" id="stockSelect">
+                <option value="">-- Select item --</option>
+                {% for s in stock %}
+                <option value="{{ s.stock_id }}"
+                        data-qty="{{ s.quantity }}" data-unit="{{ s.unit }}">
+                  {{ s.item_name }} (Available: {{ s.quantity }} {{ s.unit }})
+                </option>
+                {% endfor %}
+              </select>
+              <div id="stockInfo" class="form-text text-success fw-semibold"></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Quantity to Distribute</label>
+              <div class="input-group">
+                <input type="number" name="quantity" id="qtyInput" class="form-control"
+                       step="0.01" min="0" placeholder="e.g. 5.00" />
+                <span class="input-group-text" id="unitLabel">unit</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Distribution Date <span class="text-danger">*</span></label>
+            <input type="date" name="date" class="form-control" value="{{ today }}" required/>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check2-circle me-2"></i>Record Distribution
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-clock-history me-1 text-info"></i>Your Distribution History (Last 50)
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+              <tr><th>Card No.</th><th>Holder</th><th>Item</th><th>Qty</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+              {% for d in history %}
+              <tr>
+                <td><span class="badge bg-secondary">{{ d.card_number }}</span></td>
+                <td>{{ d.holder_name }}</td>
+                <td>{{ d.item_name }}</td>
+                <td>{{ d.quantity_distributed }} {{ d.unit }}</td>
+                <td><small>{{ d.date }}</small></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No history found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+//========== CARD ALLOCATION LOADER ==========
+const cardSelect = document.getElementById('cardSelect');
+const allocationContainer = document.getElementById('allocation-container');
+
+// Fallback logic for single item selection
+const stockSelect = document.getElementById('stockSelect');
+if (stockSelect) {
+  stockSelect.addEventListener('change', function () {
+    const opt  = this.options[this.selectedIndex];
+    const qty  = opt.dataset.qty  || '';
+    const unit = opt.dataset.unit || 'unit';
+    const info = document.getElementById('stockInfo');
+    if (info) info.textContent = qty ? `Available: ${qty} ${unit}` : '';
+    const uLabel = document.getElementById('unitLabel');
+    if (uLabel) uLabel.textContent = unit;
+    const qInput = document.getElementById('qtyInput');
+    if (qInput) qInput.max = qty || '';
+  });
+}
+
+function fetchAllocations(cardNumber) {
+  allocationContainer.innerHTML = '<div class="text-center text-muted"><div class="spinner-border spinner-border-sm"></div> Loading allocations...</div>';
+  
+  fetch(`/api/card_allocation/${encodeURIComponent(cardNumber)}`)
+    .then(res => {
+      console.log(`[API] Response status: ${res.status}`);
+      return res.json();
+    })
+    .then(data => {
+       console.log('[API] Response data:', data);
+       
+       if (data.error) {
+         allocationContainer.innerHTML = `<div class="alert alert-danger"><strong>Error:</strong> ${data.error}</div>`;
+         console.error(`[API] Error: ${data.error}`);
+         return;
+       }
+       
+       let html = `
+         <div class="alert alert-info mb-3" style="border-left: 4px solid #0dcaf0;">
+           <strong>📋 Card:</strong> ${data.card_number} <span class="badge bg-primary">${data.card_type}</span><br>
+           <strong>👤 Holder:</strong> ${data.holder_name}<br>
+           <strong>👨‍👩‍👧‍👦 Family Members:</strong> ${data.total_persons} persons<br>
+           <strong>🏪 Cardholder's Shop:</strong> <span class="badge bg-secondary">${data.shop_name}</span>
+         </div>
+         <h6 class="fw-bold mb-2"><i class="bi bi-box-seam me-2"></i>Default Monthly Entitlement:</h6>
+         <div class="table-responsive">
+         <table class="table table-sm table-bordered bg-white">
+           <thead class="table-light">
+             <tr style="background: linear-gradient(135deg,#1d4ed8,#60a5fa); color:white;">
+               <th>Item</th>
+               <th>Entitled Qty</th>
+               <th>Enter Qty to Distribute</th>
+             </tr>
+           </thead>
+           <tbody>
+       `;
+
+       if (data.allocations.length === 0) {
+         html += `<tr><td colspan="3" class="text-center text-muted">No stock available at your shop for this card type.</td></tr>`;
+       } else {
+         data.allocations.forEach(a => {
+           let valAttr = a.allocated_qty;
+           if (a.allocated_qty > a.available_qty) {
+             valAttr = a.available_qty;
+           }
+           html += `
+             <tr>
+               <td class="align-middle fw-semibold"><i class="bi bi-bag-fill me-2"></i>${a.item_name}</td>
+               <td class="align-middle text-center"><strong class="text-success">${a.allocated_qty}</strong> <small>${a.unit}</small></td>
+               <td>
+                 <input type="hidden" name="stock_id[]" value="${a.stock_id}">
+                 <input type="number" name="quantity[]" class="form-control form-control-sm" 
+                  step="0.01" min="0" max="${a.available_qty}" value="${valAttr}" required>
+                 <small class="text-muted">(Avail: ${a.available_qty} ${a.unit})</small>
+               </td>
+             </tr>
+           `;
+         });
+       }
+
+       html += `</tbody></table></div>`;
+       html += `
+         <div style="display: flex; gap: 8px; margin-top: 12px;">
+           <button type="submit" class="btn btn-success flex-grow-1" onclick="document.querySelector('form').submit()">
+             ✅ <strong>Distribute Now</strong>
+           </button>
+           <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('cardSelect').value=''; document.getElementById('allocation-container').innerHTML='';">
+             Clear
+           </button>
+         </div>
+       `;
+       allocationContainer.innerHTML = html;
+       
+       // Hide single-item fields
+       const singleItemGroup = document.getElementById('single-item-group');
+       if (singleItemGroup) singleItemGroup.style.display = 'none';
+    })
+    .catch(err => {
+       console.error('[API] Fetch error:', err);
+       allocationContainer.innerHTML = `<div class="alert alert-danger"><strong>Error:</strong> ${err.message}</div>`;
+    });
+}
+
+// Support card selection directly
+cardSelect.addEventListener('change', function() {
+  console.log(`[Select] Card selected: value=${this.value}`);
+  if (this.value) {
+     const text = this.options[this.selectedIndex].text;
+     const cardNumber = text.split(' ')[0]; // Extract RC-...
+     console.log(`[Select] Card number: ${cardNumber}`);
+     fetchAllocations(cardNumber);
+  } else {
+     allocationContainer.innerHTML = '';
+     const singleItemGroup = document.getElementById('single-item-group');
+     if (singleItemGroup) singleItemGroup.style.display = 'block';
+  }
+});
+</script>
+{% endblock %}

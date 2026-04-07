@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Stock – Staff{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#b45309,#f59e0b)"><i class="bi bi-boxes"></i></div>
+    <div>
+      <div class="page-title">Shop Stock</div>
+      <div class="page-subtitle">Current inventory levels at your shop</div>
+    </div>
+  </div>
+</div>
+
+{% set low = stock | selectattr('low_alert','equalto',1) | list %}
+{% if low %}
+<div class="alert alert-warning d-flex align-items-center">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <span>{{ low|length }} item(s) below minimum stock level! Please notify admin.</span>
+</div>
+{% endif %}
+
+{% set item_icons = {
+  'rice': '🍚', 'wheat': '🌾', 'dal': '🫘', 'sugar': '🍬',
+  'kerosene': '🛢️', 'oil': '🫙', 'flour': '🌾', 'maize': '🌽',
+  'salt': '🧂', 'pulses': '🫘'
+} %}
+
+<div class="row g-3">
+  {% for s in stock %}
+  {% set icon = item_icons.get(s.item_name | lower, '📦') %}
+  <div class="col-md-4 col-sm-6">
+    <div class="card border-0 shadow-sm h-100 {{ 'border-danger border-2' if s.low_alert else '' }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem;line-height:1;background:#f8fafc;border-radius:10px;padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.08)">{{ icon }}</span>
+            <h6 class="fw-bold mb-0">{{ s.item_name }}</h6>
+          </div>
+          {% if s.low_alert %}
+            <span class="badge bg-danger">LOW</span>
+          {% else %}
+            <span class="badge bg-success">OK</span>
+          {% endif %}
+        </div>
+        <div class="mb-2">
+          <span class="fs-4 fw-bold {{ 'text-danger' if s.low_alert else 'text-success' }}">
+            {{ s.quantity }}
+          </span>
+          <span class="text-muted">{{ s.unit }}</span>
+        </div>
+        <div class="progress mb-2" style="height:6px">
+          {% set pct = [((s.quantity / (s.min_threshold * 3)) * 100) | int, 100] | min %}
+          <div class="progress-bar {{ 'bg-danger' if s.low_alert else 'bg-success' }}"
+               style="width:{{ pct }}%"></div>
+        </div>
+        <small class="text-muted">Min: {{ s.min_threshold }} {{ s.unit }}</small>
+
+        <!-- Quick update form -->
+        <form method="POST"
+              action="{{ url_for('staff_update_stock', stock_id=s.stock_id) }}"
+              class="mt-2 d-flex gap-1">
+          <input type="number" name="quantity" class="form-control form-control-sm"
+                 step="0.01" min="0" placeholder="New qty" style="width:90px"/>
+          <button type="submit" class="btn btn-warning btn-sm">Update</button>
+        </form>
+      </div>
+      <div class="card-footer text-muted small">
+        Last updated: {{ s.last_updated if s.last_updated else 'N/A' }}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center text-muted py-5">No stock items found for your shop.</div>
+  {% endfor %}
+</div>
+
+{% endblock %}

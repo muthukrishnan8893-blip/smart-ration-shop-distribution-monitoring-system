@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Complaints – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#b91c1c,#f87171)"><i class="bi bi-exclamation-circle"></i></div>
+    <div>
+      <div class="page-title">Complaint Management</div>
+      <div class="page-subtitle">Review and resolve customer complaints</div>
+    </div>
+  </div>
+</div>
+
+{% for c in complaints %}
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div>
+      <span class="badge bg-dark me-2">#{{ c.complaint_id }}</span>
+      <strong>{{ c.holder_name }}</strong>
+      <span class="text-muted small ms-2">({{ c.card_number }})</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge
+        {% if c.status == 'Pending' %}bg-warning text-dark
+        {% elif c.status == 'In Progress' %}bg-info text-dark
+        {% elif c.status == 'Resolved' %}bg-success
+        {% else %}bg-secondary{% endif %}">
+        {{ c.status }}
+      </span>
+      <small class="text-muted">{{ c.date }}</small>
+    </div>
+  </div>
+  <div class="card-body">
+    <p class="mb-2"><strong>Complaint:</strong> {{ c.description }}</p>
+    {% if c.admin_remark %}
+    <p class="mb-2 text-muted"><strong>Admin Remark:</strong> {{ c.admin_remark }}</p>
+    {% endif %}
+    <!-- Update form -->
+    <form method="POST" action="{{ url_for('admin_update_complaint', complaint_id=c.complaint_id) }}"
+          class="row g-2 align-items-end mt-1">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Update Status</label>
+        <select name="status" class="form-select form-select-sm">
+          {% for st in ['Pending','In Progress','Resolved','Rejected'] %}
+          <option value="{{ st }}" {{ 'selected' if c.status == st else '' }}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Remark</label>
+        <input type="text" name="admin_remark" class="form-control form-control-sm"
+               placeholder="Add admin remark..." value="{{ c.admin_remark or '' }}"/>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-sm btn-primary w-100">
+          <i class="bi bi-check2 me-1"></i>Update
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+  <i class="bi bi-check-circle fs-1 text-success"></i>
+  <p class="mt-2">No complaints found.</p>
+</div>
+{% endfor %}
+{% endblock %}

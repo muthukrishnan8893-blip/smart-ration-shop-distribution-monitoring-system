@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Ration Cards – Admin{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="page-header-icon" style="background:linear-gradient(135deg,#0e7490,#06b6d4)"><i class="bi bi-credit-card-2-front"></i></div>
+    <div>
+      <div class="page-title">Ration Card Management</div>
+      <div class="page-subtitle">Add, verify and manage card holder accounts</div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" class="d-flex">
+      <input type="text" name="search" class="form-control form-control-sm"
+             placeholder="Search card no. / name" value="{{ search }}"/>
+      <button type="submit" class="btn btn-sm btn-outline-secondary ms-1">
+        <i class="bi bi-search"></i>
+      </button>
+    </form>
+    <button class="btn btn-info text-white" data-bs-toggle="modal" data-bs-target="#addCardModal">
+      <i class="bi bi-plus-circle me-1"></i>Add Card
+    </button>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th><th>Card No.</th><th>Holder Name</th><th>Type</th>
+            <th>Phone</th><th>Shop</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cards %}
+          <tr>
+            <td>{{ c.card_id }}</td>
+            <td><span class="badge bg-dark">{{ c.card_number }}</span></td>
+            <td class="fw-semibold">{{ c.holder_name }}</td>
+            <td>
+              <span class="badge
+                {% if c.card_type=='APL' %}bg-primary
+                {% elif c.card_type=='BPL' %}bg-warning text-dark
+                {% else %}bg-danger{% endif %}">
+                {{ c.card_type }}
+              </span>
+            </td>
+            <td>{{ c.phone }}</td>
+            <td>{{ c.shop_name }}</td>
+            <td>
+              <span class="badge
+                {% if c.status=='Active' %}bg-success
+                {% elif c.status=='Inactive' %}bg-secondary
+                {% else %}bg-danger{% endif %}">
+                {{ c.status }}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-warning btn-sm me-1"
+                      onclick="editCard({{ c.card_id }},'{{ c.holder_name }}','{{ c.address }}',
+                                       '{{ c.phone }}','{{ c.card_type }}','{{ c.status }}',{{ c.shop_id }})">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <a href="{{ url_for('admin_delete_rationcard', card_id=c.card_id) }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Delete this ration card?')">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No ration cards found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Card Modal -->
+<div class="modal fade" id="addCardModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin_add_rationcard') }}">
+        <div class="modal-header bg-info text-white">
+          <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add Ration Card</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Card Number <span class="text-danger">*</span></label>
+              <input type="text" name="card_number" class="form-control" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Holder Name <span class="text-danger">*</span></label>
+              <input type="text" name="holder_name" class="form-control" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Phone <span class="text-danger">*</span></label>
+              <input type="text" name="phone" class="form-control" required/>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Address <span class="text-danger">*</span></label>
+              <textarea name="address" class="form-control" rows="2" required></textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Card Type</label>
+              <select name="card_type" class="form-select">
+                <option value="APL">APL (Above Poverty Line)</option>
+                <option value="BPL">BPL (Below Poverty Line)</option>
+                <option value="AAY">AAY (Antyodaya)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Issue Date <span class="text-danger">*</span></label>
+              <input type="date" name="issue_date" class="form-control" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Status</label>
+              <select name="status" class="form-select">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Assigned Shop <span class="text-danger">*</span></label>
+              <select name="shop_id" class="form-select" required>
+                {% for shop in shops %}
+                <option value="{{ shop.shop_id }}">{{ shop.shop_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Login Password <span class="text-danger">*</span></label>
+              <input type="password" name="password" class="form-control" required/>
+              <small class="text-muted">Holder uses card number + this password to login.</small>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-info btn-sm text-white">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Card Modal -->
+<div class="modal fade" id="editCardModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" id="editCardForm">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Ration Card</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Holder Name</label>
+              <input type="text" name="holder_name" id="editHolderName" class="form-control" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Phone</label>
+              <input type="text" name="phone" id="editPhone" class="form-control" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Card Type</label>
+              <select name="card_type" id="editCardType" class="form-select">
+                <option value="APL">APL</option>
+                <option value="BPL">BPL</option>
+                <option value="AAY">AAY</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Address</label>
+              <textarea name="address" id="editAddress" class="form-control" rows="2" required></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Status</label>
+              <select name="status" id="editStatus" class="form-select">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Assigned Shop</label>
+              <select name="shop_id" id="editCardShop" class="form-select">
+                {% for shop in shops %}
+                <option value="{{ shop.shop_id }}">{{ shop.shop_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning btn-sm">Update Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function editCard(id, name, addr, phone, type, status, shopId) {
+  document.getElementById('editCardForm').action = '/admin/rationcards/edit/' + id;
+  document.getElementById('editHolderName').value = name;
+  document.getElementById('editAddress').value    = addr;
+  document.getElementById('editPhone').value      = phone;
+  document.getElementById('editCardType').value   = type;
+  document.getElementById('editStatus').value     = status;
+  document.getElementById('editCardShop').value   = shopId;
+  new bootstrap.Modal(document.getElementById('editCardModal')).show();
+}
+</script>
+{% endblock %}
